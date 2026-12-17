@@ -1,27 +1,5 @@
-import os
-
-import psycopg
-import pytest
-
-from app.db import init_db
 from app.models import PushKeys, SubscriptionIn
 from app.repository import SubscriptionRepository
-
-DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
-
-pytestmark = pytest.mark.skipif(
-    not DATABASE_URL,
-    reason="Set TEST_DATABASE_URL (e.g. postgresql://postgres:test@localhost:55432/postgres)",
-)
-
-
-@pytest.fixture
-def repo() -> SubscriptionRepository:
-    init_db(DATABASE_URL)
-    with psycopg.connect(DATABASE_URL, autocommit=True) as conn:
-        conn.execute("TRUNCATE subscriptions")
-    return SubscriptionRepository(DATABASE_URL)
-
 
 def _sub(endpoint: str, label: str | None = None) -> SubscriptionIn:
     return SubscriptionIn(

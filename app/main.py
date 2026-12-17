@@ -1,9 +1,21 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.db import init_db
+from app.routes import router
 
-app = FastAPI(title="Notify")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    if settings.database_url:
+        init_db(settings.database_url)
+    yield
+
+
+app = FastAPI(title="Notify", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -11,6 +23,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(router)
 
 
 @app.get("/health")

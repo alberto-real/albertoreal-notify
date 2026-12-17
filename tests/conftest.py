@@ -1,13 +1,17 @@
 """Shared pytest fixtures for JWT-based auth tests."""
 
 import base64
+import os
 import time
 
 import jwt
+import psycopg
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 from app import auth
+from app.db import init_db
+from app.repository import SubscriptionRepository
 
 
 def _b64url_uint(value: int) -> str:
@@ -67,3 +71,15 @@ def make_token():
         return jwt.encode(claims, private_key, algorithm="RS256", headers={"kid": kid})
 
     return _make
+
+
+@pytest.fixture
+def repo() -> SubscriptionRepository:
+    """A repository on a throwaway Postgres, emptied before each test."""
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("Set TEST_DATABASE_URL (e.g. postgresql://postgres:test@localhost:55432/postgres)")
+    init_db(url)
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute("TRUNCATE subscriptions")
+    return SubscriptionRepository(url)

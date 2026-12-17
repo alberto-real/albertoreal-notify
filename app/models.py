@@ -18,3 +18,7 @@ class StoredSubscription(BaseModel):
     auth: str
     user_sub: str
     label: str | None = None
+
+
+class UnsubscribeIn(BaseModel):
+    endpoint: str
