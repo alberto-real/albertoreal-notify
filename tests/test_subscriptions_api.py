@@ -6,7 +6,7 @@ from app.config import settings
 from app.main import app
 from app.routes import get_repository
 
-SUB = {"endpoint": "https://push/1", "keys": {"p256dh": "pk", "auth": "ak"}, "label": "phone"}
+SUB = {"endpoint": "https://fcm.googleapis.com/fcm/send/1", "keys": {"p256dh": "pk", "auth": "ak"}, "label": "phone"}
 
 
 @pytest.fixture
@@ -58,10 +58,40 @@ def test_delete_removes_subscription(client, repo):
 
 
 def test_delete_unknown_endpoint_is_204(client):
-    response = client.request("DELETE", "/subscriptions", json={"endpoint": "https://nope"})
+    response = client.request("DELETE", "/subscriptions", json={"endpoint": "https://fcm.googleapis.com/fcm/send/nope"})
 
     assert response.status_code == 204
 
 
 def test_put_missing_keys_is_422(client):
-    assert client.put("/subscriptions", json={"endpoint": "https://push/1"}).status_code == 422
+    assert client.put("/subscriptions", json={"endpoint": "https://fcm.googleapis.com/fcm/send/1"}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "http://fcm.googleapis.com/fcm/send/1",
+        "https://127.0.0.1/hook",
+        "https://notify-postgres:5432/",
+        "https://evil.example.com/fcm/send/1",
+        "https://fcm.googleapis.com.evil.example.com/x",
+        "https://fcm.googleapis.com/" + "a" * 3000,
+    ],
+)
+def test_put_rejects_unsafe_endpoints(client, endpoint):
+    response = client.put("/subscriptions", json={**SUB, "endpoint": endpoint})
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("host", ["updates.push.services.mozilla.com", "web.push.apple.com", "wns2.notify.windows.com"])
+def test_put_accepts_known_push_services(client, host):
+    response = client.put("/subscriptions", json={**SUB, "endpoint": f"https://{host}/x/1"})
+
+    assert response.status_code == 204
+
+
+def test_put_rejects_empty_keys(client):
+    response = client.put("/subscriptions", json={**SUB, "keys": {"p256dh": "", "auth": ""}})
+
+    assert response.status_code == 422

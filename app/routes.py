@@ -3,7 +3,7 @@ from pywebpush import webpush
 
 from app.auth import require_sender, require_user
 from app.config import settings
-from app.models import SendRequest, SendResult, SubscriptionIn, UnsubscribeIn
+from app.models import SendRequest, SendResult, SubscriptionRequest, UnsubscribeIn
 from app.push_sender import send_to
 from app.repository import SubscriptionRepository
 
@@ -25,7 +25,7 @@ def vapid_public_key() -> dict[str, str]:
 
 @router.put("/subscriptions", status_code=204)
 def put_subscription(
-    body: SubscriptionIn,
+    body: SubscriptionRequest,
     user_sub: str = Depends(require_user),
     repo: SubscriptionRepository = Depends(get_repository),
 ) -> Response:

@@ -17,6 +17,15 @@ class Settings(BaseSettings):
     sender_azp: str = "notify-sender"
     sender_role: str = "notify:send"
     auth_disabled: bool = False
+    # Subscriptions are only accepted for these push-service hosts (and their subdomains),
+    # so a user cannot make the server POST to internal addresses.
+    allowed_push_hosts: list[str] = [
+        "fcm.googleapis.com",
+        "push.services.mozilla.com",
+        "push.apple.com",
+        "notify.windows.com",
+    ]
+    push_timeout_seconds: int = 10
 
 
 settings = Settings()
