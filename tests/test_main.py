@@ -18,3 +18,7 @@ def test_cors_allows_configured_origin():
         },
     )
     assert response.headers["access-control-allow-origin"] == "https://albertoreal.com"
+
+
+def test_root_answers_200_for_the_tunnel_smoke_test():
+    assert client.get("/").status_code == 200
