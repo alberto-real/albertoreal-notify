@@ -1,0 +1,46 @@
+name: albertoreal-notify
+
+services:
+  notify-postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: notify
+      POSTGRES_USER: notify
+      POSTGRES_PASSWORD: ${NOTIFY_DB_PASSWORD:?NOTIFY_DB_PASSWORD is required}
+    volumes:
+      - notify-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notify -d notify"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      - internal
+
+  notify:
+    build:
+      context: .
+    restart: unless-stopped
+    depends_on:
+      notify-postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://notify:${NOTIFY_DB_PASSWORD:?NOTIFY_DB_PASSWORD is required}@notify-postgres:5432/notify
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?VAPID_PRIVATE_KEY is required}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?VAPID_PUBLIC_KEY is required}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@albertoreal.com}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-["https://albertoreal.com","https://www.albertoreal.com"]}
+      ALLOWED_USER_AZP: ${ALLOWED_USER_AZP:-["portfolio-spa-prod"]}
+    ports:
+      # Localhost only; the Cloudflare Tunnel (albertoreal-infra) exposes it as notify.albertoreal.com.
+      - "127.0.0.1:8093:8000"
+    networks:
+      - internal
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  notify-postgres-data:
